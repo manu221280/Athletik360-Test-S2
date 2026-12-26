@@ -81,7 +81,7 @@
   }
 
   // Arbeitssätze einer Übung. Markierte Einheiten (warmupMarked): ohne Aufwärmsätze. Alte Einheiten ohne Markierung:
-  // nur Sätze mit mindestens 90 % des höchsten Gewichts dieser Übung am selben Tag (Praxisregel warmupLegacy90).
+  // führende Sätze unter 90 % des höchsten Gewichts dieser Übung am selben Tag sind Aufwärmsätze (Praxisregel warmupLegacy90).
   // Eine Funktion für Arbeitssätze (Regel 8), siehe domain/sets.js.
   const workSets = setsMod.workSets;
 
