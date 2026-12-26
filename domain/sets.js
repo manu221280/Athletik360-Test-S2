@@ -23,7 +23,8 @@
       if (kgs[j] !== null && kgs[j] < 0.9 * max - 1e-9) { out.add(j); continue; }
       // S2D Punkt 4 (Praxisregel warmupLegacyRir): ein führender Satz mit RIR 5 oder höher, solange davor nur Aufwärmsätze liegen.
       const rir = num(list[j] && list[j].rir);
-      if (kgs[j] !== null && kgs[j] > 0 && rir !== null && rir >= 5 && out.size === j) out.add(j);
+      // S2E: nur Sätze leichter als das Tagesmaximum (vor top ist das immer so, die Bedingung steht hier ausdrücklich).
+      if (kgs[j] !== null && kgs[j] > 0 && kgs[j] < max && rir !== null && rir >= 5 && out.size === j) out.add(j);
     }
     return out;
   }
