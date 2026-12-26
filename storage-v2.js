@@ -94,7 +94,9 @@ const StorageV2 = (() => {
     const payload={};for(const k of USER_KEYS){const v=await get(k);if(v!==undefined)payload[k]=v}
     const has=v=>Array.isArray(v)&&v.length>0;
     let made=false;
-    if(['sessions','markers','readiness','customPlans','customExercises'].some(k=>has(payload[k]))){await snapshot('vor-schema-'+version,payload);made=true}
+    // S2C Punkt H: höchstens eine Sicherung pro Schema-Wechsel.
+    const exists=(await listSnapshots()).some(x=>x&&x.reason==='vor-schema-'+version);
+    if(!exists&&['sessions','markers','readiness','customPlans','customExercises'].some(k=>has(payload[k]))){await snapshot('vor-schema-'+version,payload);made=true}
     await put('dataSchemaVersion',version);
     return made;
   }
@@ -106,6 +108,7 @@ const StorageV2 = (() => {
     await transaction('snapshots','readwrite',st=>{for(const x of hit)st.put({...x,payload:{...x.payload,markers:x.payload.markers.filter(m=>!(m&&m.date===date))}})});
     return hit.length;
   }
+  async function removeSnapshot(id){await open();await transaction('snapshots','readwrite',st=>st.delete(id));return true}
   async function listSnapshots(){await open();return request(connection.transaction('snapshots','readonly').objectStore('snapshots').getAll());}
-  return {DB_NAME,TEST,open,get,put,remove,clearAll,putMany,snapshot,migrateLegacy,dailySnapshot,listSnapshots,preSchemaSnapshot,forgetMarker,pruneDaily,forgetSession};
+  return {DB_NAME,TEST,open,get,put,remove,clearAll,putMany,snapshot,migrateLegacy,dailySnapshot,listSnapshots,preSchemaSnapshot,removeSnapshot,forgetMarker,pruneDaily,forgetSession};
 })();
