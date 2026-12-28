@@ -76,6 +76,9 @@
     // Prüfer D4b W3: auch „Ganzkörper A“, „Oberkörper B“ der Beispielpläne, mit kurzem Zusatz.
     const m = /^(ober|unter|ganz)k(ö|oe)rper(?:\s+([A-Za-z0-9]))?$/i.exec(n);
     if (m) return m[1][0].toUpperCase() + 'K' + (m[3] ? ' ' + m[3].toUpperCase() : '');
+    // D4c: Endet der Name auf einen einzelnen Buchstaben oder eine Ziffer („Athletik A“), bleibt der Zusatz stehen.
+    const suf = /^(.+?)\s+([A-Za-z0-9])$/.exec(n);
+    if (suf) { const b = Array.from(suf[1]).slice(0, 2).join(''); return b[0].toUpperCase() + b.slice(1) + ' ' + suf[2].toUpperCase(); }
     const two = Array.from(n).slice(0, 2).join('');
     return two[0].toUpperCase() + two.slice(1);
   }
