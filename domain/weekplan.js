@@ -46,7 +46,9 @@
       if (choice.entry) {
         const e = { day: wd, kind: choice.entry.kind, minutes: Number(choice.entry.minutes), srpe: Number(choice.entry.srpe) };
         if (!dayneed.validEntry(e) || !(Number.isInteger(e.srpe) && e.srpe >= 1 && e.srpe <= 10)) return null;
-        keepEw = [e];
+        // D4b Regel 10: Bearbeiten ersetzt nur den ersten Eintrag des Tages; weitere Einheiten desselben Tages bleiben.
+        keepEw = [e].concat(sameDay.slice(1));
+        if (ew.filter((x) => x && x.day !== wd && dayneed.validEntry(x)).length + keepEw.length > EW_MAX) return null;
       } else {
         if (!sameDay.length) return null;
         keepEw = sameDay;
@@ -64,5 +66,33 @@
     return { plans: nextPlans, enduranceWeek: nextEw, pauseDays: nextPause };
   }
 
-  return { dayState, setDay, sanitizePauseDays };
+  // D4b: Kürzel für die Wochenzeile. Körper-Pläne als OK, UK, GK; sonst die ersten zwei Buchstaben des Namens.
+  const KIND_LONG = { rad: 'Rad', lauf: 'Lauf', schwimmen: 'Schwimmen', ausdauer: 'Andere Ausdauer' };
+  const KIND_SHORT = { rad: 'Rad', lauf: 'Lauf', schwimmen: 'Schw', ausdauer: 'Aus' };
+  const EW_MAX = 14;
+  function shortLabel(name) {
+    const n = String(name == null ? '' : name).trim();
+    if (!n) return '?';
+    // Prüfer D4b W3: auch „Ganzkörper A“, „Oberkörper B“ der Beispielpläne, mit kurzem Zusatz.
+    const m = /^(ober|unter|ganz)k(ö|oe)rper(?:\s+([A-Za-z0-9]))?$/i.exec(n);
+    if (m) return m[1][0].toUpperCase() + 'K' + (m[3] ? ' ' + m[3].toUpperCase() : '');
+    const two = Array.from(n).slice(0, 2).join('');
+    return two[0].toUpperCase() + two.slice(1);
+  }
+  // Kurzform für die Zeile und Langform für Vorleser, aus derselben Zuordnung wie dayState.
+  function dayLabel(wd, plans, enduranceWeek, pauseDays) {
+    const st = dayState(wd, plans, enduranceWeek, pauseDays);
+    const ew = (Array.isArray(enduranceWeek) ? enduranceWeek : []).filter((e) => dayneed.validEntry(e) && e.day === wd);
+    const kinds = ew.map((e) => KIND_LONG[e.kind] || e.kind);
+    if (st.kind === 'plan') {
+      const p = (plans || []).find((x) => x && x.id === st.planId);
+      const name = String((p && p.name) || '').trim() || 'Plan';
+      return { short: shortLabel(name), long: [name].concat(kinds).join(' und ') };
+    }
+    if (st.kind === 'endurance') return { short: KIND_SHORT[ew[0].kind] || shortLabel(kinds[0]), long: kinds.join(' und ') };
+    if (st.kind === 'pause') return { short: 'Pause', long: 'Pause' };
+    return { short: '·', long: 'nichts geplant' };
+  }
+
+  return { dayState, setDay, sanitizePauseDays, shortLabel, dayLabel, EW_MAX };
 });
