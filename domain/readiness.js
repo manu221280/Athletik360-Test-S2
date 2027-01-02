@@ -69,7 +69,7 @@
     return out('gruen', 'normal', TEXT.good, [], false);
   }
 
-  // Vorschlag „leichter“ nur für die heutige Einheit: ein Arbeitssatz weniger (mindestens 1), bei Erholung höchstens 2.
+  // Vorschlag „leichter“ nur für die heutige Einheit: Sätze bleiben, bei Erholung höchstens 2.
   // Re-Tests werden verschoben (kein Testsatz an einem auffälligen Tag), Einführung und Reha bleiben unverändert.
   function applyLight(ex, mode) {
     if (!ex || (mode !== 'light' && mode !== 'recovery') || ex.intro || ex.rehab) return ex;
@@ -77,7 +77,8 @@
     const warm = ex.retest ? [] : sets.filter((x) => x && x.warmup);
     const work = sets.filter((x) => x && !x.warmup && !x.testSet);
     const n = work.length;
-    const keep = mode === 'recovery' ? Math.min(2, Math.max(1, n - 1)) : Math.max(1, n - 1);
+    // E1: Bei „leichter“ nur über RIR steuern. Sätze fallen erst bei Erholung weg (ab zweitem auffälligen Tag oder mehreren Gründen).
+    const keep = mode === 'recovery' ? Math.min(2, Math.max(1, n - 1)) : n;
     const out = { ...ex, sets: [...warm, ...work.slice(0, Math.max(1, Math.min(keep, n)))], light: true };
     delete out.retest;
     return out;
